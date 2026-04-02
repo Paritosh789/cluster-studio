@@ -1,0 +1,11 @@
+faiss-cpu
+scikit-learn
+networkx
+pandas
+numpy
+scipy
+streamlit
+plotly
+openpyxl
+rapidfuzz
+anthropic
