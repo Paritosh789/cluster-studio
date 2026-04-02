@@ -589,8 +589,8 @@ else:
 
     # ── OVERVIEW ───────────────────────────────────────────────────────────────
     with t["📊 Overview"]:
-        cl, cr = st.columns(2)
-        with cl:
+        ov_l, ov_r = st.columns(2)
+        with ov_l:
             sizes_df = df.groupby("cluster_id").size().reset_index(name="members")
             fig = px.histogram(sizes_df, x="members", nbins=50,
                                title="Cluster Size Distribution",
@@ -599,25 +599,7 @@ else:
             fig.update_layout(template="plotly_dark", bargap=0.06,
                               showlegend=False, yaxis_title="# Clusters")
             st.plotly_chart(fig, use_container_width=True)
-        with cr:
-            fig2 = px.histogram(df, x="confidence", nbins=50,
-                                title="Confidence Distribution",
-                                color_discrete_sequence=["#34d399"])
-            fig2.update_layout(template="plotly_dark", bargap=0.06,
-                               showlegend=False, yaxis_title="Count")
-            st.plotly_chart(fig2, use_container_width=True)
-
-        ca, cb = st.columns(2)
-        with ca:
-            lc = df["confidence_label"].value_counts().reset_index()
-            lc.columns = ["Level", "Count"]
-            fig3 = px.pie(lc, names="Level", values="Count", hole=0.45,
-                          title="Confidence Breakdown", color="Level",
-                          color_discrete_map={"High": "#10b981",
-                                             "Medium": "#f59e0b", "Low": "#ef4444"})
-            fig3.update_layout(template="plotly_dark")
-            st.plotly_chart(fig3, use_container_width=True)
-        with cb:
+        with ov_r:
             st.markdown("#### Top 10 Largest Clusters")
             top10 = (
                 df.groupby("cluster_id")
@@ -650,30 +632,13 @@ else:
             m4.metric("Rows changed by LLM",    f"{n_changed:,}")
             st.markdown("")
 
-            # Top canonical names by frequency
-            col_freq, col_tbl = st.columns([1, 2])
-            with col_freq:
-                freq = (df["llm_canonical"].value_counts()
-                        .head(20).reset_index())
-                freq.columns = ["Canonical Name", "Count"]
-                fig_f = px.bar(freq, x="Count", y="Canonical Name",
-                               orientation="h", title="Top 20 Canonical Names",
-                               color_discrete_sequence=["#22d3ee"],
-                               template="plotly_dark")
-                fig_f.update_layout(yaxis={"categoryorder": "total ascending"},
-                                    height=500, showlegend=False)
-                st.plotly_chart(fig_f, use_container_width=True)
-
-            with col_tbl:
-                st.markdown("#### Raw → LLM Resolution (sample)")
-                comp_df = df[[nc, "llm_canonical", "cluster_id", "confidence_pct"]].copy()
-                comp_df["changed"] = comp_df[nc].str.strip().str.lower() != \
-                                     comp_df["llm_canonical"].str.strip().str.lower()
-                comp_df["changed"] = comp_df["changed"].map({True: "✓ changed", False: "—"})
-                comp_df.columns = ["Raw Name", "LLM Canonical", "Cluster #",
-                                   "Confidence", "Changed?"]
-                st.dataframe(comp_df.head(200), use_container_width=True,
-                             hide_index=True)
+            st.markdown("#### Raw → LLM Resolution")
+            comp_df = df[[nc, "llm_canonical", "cluster_id", "confidence_pct"]].copy()
+            comp_df["changed"] = comp_df[nc].str.strip().str.lower() != \
+                                 comp_df["llm_canonical"].str.strip().str.lower()
+            comp_df["changed"] = comp_df["changed"].map({True: "✓ changed", False: "—"})
+            comp_df.columns = ["Raw Name", "LLM Canonical", "Cluster #", "Confidence", "Changed?"]
+            st.dataframe(comp_df.head(200), use_container_width=True, hide_index=True)
 
             # Spotlight: names that changed most
             st.markdown("#### 🔍 Interesting LLM Resolutions")
@@ -839,16 +804,6 @@ else:
         ec.metric("Range",
                   f"{cdf['confidence'].min():.1%} – {cdf['confidence'].max():.1%}")
         st.markdown("")
-
-        if len(cdf) > 1:
-            fig_b = px.bar(cdf.sort_values("confidence"), x="confidence", y=nc,
-                           orientation="h", color="confidence",
-                           color_continuous_scale="Teal", title="Member Confidence",
-                           template="plotly_dark", range_color=[0, 1])
-            fig_b.update_layout(showlegend=False, coloraxis_showscale=False,
-                                height=max(220, len(cdf) * 32),
-                                yaxis_title="", xaxis=dict(range=[0, 1]))
-            st.plotly_chart(fig_b, use_container_width=True)
 
         disp_cols = [c for c in cdf.columns if c != "confidence_pct"]
         st.dataframe(
